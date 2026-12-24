@@ -1,4 +1,4 @@
-const CACHE_NAME = 'concert-photo-fixer-v2';
+const CACHE_NAME = 'concert-photo-fixer-v3';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

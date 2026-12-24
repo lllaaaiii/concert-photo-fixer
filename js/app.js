@@ -6,6 +6,8 @@ import {
   PRESET_MAP,
   SLIDER_GROUPS,
   SLIDER_KEYS,
+  VINTAGE_FILTERS,
+  VINTAGE_FILTER_MAP,
   computeEffectiveParams,
   createInitialPhotoSettings,
   isIdentityParams,
@@ -28,7 +30,7 @@ import { buildZipBlob } from './zip.js';
 const state = {
   photos: [],          // Array of PhotoItem
   activeIndex: -1,
-  activeTab: 'stage',  // 'stage' | 'portrait'
+  activeTab: 'stage',  // 'stage' | 'portrait' | 'vintage'
   exportFormat: 'jpeg', // 'jpeg' (98% + EXIF) | 'png' (Lossless)
   splitEnabled: true,
   splitPercent: 50,
@@ -84,16 +86,21 @@ const els = {
 
   tabStage: document.getElementById('tab-stage'),
   tabPortrait: document.getElementById('tab-portrait'),
+  tabVintage: document.getElementById('tab-vintage'),
   panelStage: document.getElementById('panel-stage'),
   panelPortrait: document.getElementById('panel-portrait'),
+  panelVintage: document.getElementById('panel-vintage'),
   tabDotStage: document.getElementById('tab-dot-stage'),
   tabDotPortrait: document.getElementById('tab-dot-portrait'),
+  tabDotVintage: document.getElementById('tab-dot-vintage'),
   activeSummaryBar: document.getElementById('active-summary-bar'),
   activePresetPill: document.getElementById('active-preset-pill'),
 
   presetGrid: document.getElementById('preset-grid'),
   portraitGrid: document.getElementById('portrait-grid'),
+  vintageGrid: document.getElementById('vintage-grid'),
   btnClearPortrait: document.getElementById('btn-clear-portrait'),
+  btnClearVintage: document.getElementById('btn-clear-vintage'),
   btnReset: document.getElementById('btn-reset'),
 
   sliderStrength: document.getElementById('slider-preset-strength'),
@@ -103,7 +110,12 @@ const els = {
   sliderPortraitStrength: document.getElementById('slider-portrait-strength'),
   valPortraitStrength: document.getElementById('val-portrait-strength'),
   btnResetPortraitStrength: document.getElementById('btn-reset-portrait-strength'),
-  quickStrengthBtns: document.querySelectorAll('.quick-pill'),
+  quickStrengthBtns: document.querySelectorAll('.quick-pill[data-portrait-pct]'),
+
+  sliderVintageStrength: document.getElementById('slider-vintage-strength'),
+  valVintageStrength: document.getElementById('val-vintage-strength'),
+  btnResetVintageStrength: document.getElementById('btn-reset-vintage-strength'),
+  vintageQuickBtns: document.querySelectorAll('.vintage-quick-pill[data-vintage-pct]'),
 
   slidersContainer: document.getElementById('sliders-container'),
   exportFormatNote: document.getElementById('export-format-note'),
@@ -125,6 +137,7 @@ const sliderInputs = {};
 const sliderValueEls = {};
 const presetButtons = {};
 const portraitButtons = {};
+const vintageButtons = {};
 
 // ============================================================================
 // Initialization
@@ -134,6 +147,7 @@ function init() {
   initRenderer();
   buildPresetGrid();
   buildPortraitGrid();
+  buildVintageGrid();
   buildSliderGroups();
   bindEvents();
   registerServiceWorker();
@@ -201,6 +215,30 @@ function buildPortraitGrid() {
     btn.addEventListener('click', () => handlePortraitFilterClick(filter.id));
     els.portraitGrid.appendChild(btn);
     portraitButtons[filter.id] = btn;
+  }
+}
+
+function buildVintageGrid() {
+  els.vintageGrid.innerHTML = '';
+  for (const filter of VINTAGE_FILTERS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'portrait-card';
+    btn.dataset.vintageId = filter.id;
+    btn.id = `vintage-${filter.id}`;
+
+    btn.innerHTML = `
+      <div class="portrait-head">
+        <span class="portrait-swatch" style="background:${filter.accent};"></span>
+        <span class="preset-name">${filter.name}</span>
+        <span class="portrait-badge">${filter.badge}</span>
+      </div>
+      <div class="preset-desc">${filter.description}</div>
+    `;
+
+    btn.addEventListener('click', () => handleVintageFilterClick(filter.id));
+    els.vintageGrid.appendChild(btn);
+    vintageButtons[filter.id] = btn;
   }
 }
 
@@ -387,20 +425,28 @@ function bindEvents() {
   els.btnApplyAll.addEventListener('click', applyCurrentSettingsToAll);
   els.btnClearAll.addEventListener('click', clearAllPhotos);
 
-  // Mode tab switching (Stage Light vs Portrait Filters)
+  // Mode tab switching (Stage Light vs Portrait Filters vs Vintage Film)
   const setActiveTab = (tab) => {
     state.activeTab = tab;
     const isStage = tab === 'stage';
+    const isPortrait = tab === 'portrait';
+    const isVintage = tab === 'vintage';
+
     els.tabStage.classList.toggle('active', isStage);
     els.tabStage.setAttribute('aria-selected', String(isStage));
     els.panelStage.classList.toggle('hidden', !isStage);
 
-    els.tabPortrait.classList.toggle('active', !isStage);
-    els.tabPortrait.setAttribute('aria-selected', String(!isStage));
-    els.panelPortrait.classList.toggle('hidden', isStage);
+    els.tabPortrait.classList.toggle('active', isPortrait);
+    els.tabPortrait.setAttribute('aria-selected', String(isPortrait));
+    els.panelPortrait.classList.toggle('hidden', !isPortrait);
+
+    els.tabVintage.classList.toggle('active', isVintage);
+    els.tabVintage.setAttribute('aria-selected', String(isVintage));
+    els.panelVintage.classList.toggle('hidden', !isVintage);
   };
   els.tabStage.addEventListener('click', () => setActiveTab('stage'));
   els.tabPortrait.addEventListener('click', () => setActiveTab('portrait'));
+  els.tabVintage.addEventListener('click', () => setActiveTab('vintage'));
 
   // Master stage preset strength slider
   els.sliderStrength.addEventListener('input', () => {
@@ -465,6 +511,55 @@ function bindEvents() {
     const photo = getActivePhoto();
     if (!photo) return;
     photo.settings.portraitFilterId = null;
+    syncControlsFromActivePhoto();
+    scheduleRender();
+    updateFilmstripEditedDot(state.activeIndex);
+  });
+
+  // Vintage film strength slider & quick presets (50% / 85% / 100%)
+  els.sliderVintageStrength.addEventListener('input', () => {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    if (!photo.settings.vintageFilterId) {
+      photo.settings.vintageFilterId = 'vintage-warm-fade';
+    }
+    photo.settings.vintageStrength = Number(els.sliderVintageStrength.value);
+    syncControlsFromActivePhoto();
+    scheduleRender();
+    updateFilmstripEditedDot(state.activeIndex);
+  });
+
+  els.btnResetVintageStrength.addEventListener('click', () => {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const def = VINTAGE_FILTER_MAP[photo.settings.vintageFilterId]?.defaultStrength ?? 85;
+    photo.settings.vintageStrength = def;
+    syncControlsFromActivePhoto();
+    scheduleRender();
+  });
+
+  els.vintageQuickBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const photo = getActivePhoto();
+      if (!photo) {
+        showToast('請先匯入照片（或點「載入測試範例圖試玩」）');
+        return;
+      }
+      const pct = Number(btn.dataset.vintagePct);
+      if (!photo.settings.vintageFilterId) {
+        photo.settings.vintageFilterId = 'vintage-warm-fade';
+      }
+      photo.settings.vintageStrength = pct;
+      syncControlsFromActivePhoto();
+      scheduleRender();
+      updateFilmstripEditedDot(state.activeIndex);
+    });
+  });
+
+  els.btnClearVintage.addEventListener('click', () => {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    photo.settings.vintageFilterId = null;
     syncControlsFromActivePhoto();
     scheduleRender();
     updateFilmstripEditedDot(state.activeIndex);
@@ -811,6 +906,8 @@ function applyCurrentSettingsToAll() {
         presetStrength: current.settings.presetStrength,
         portraitFilterId: current.settings.portraitFilterId,
         portraitStrength: current.settings.portraitStrength,
+        vintageFilterId: current.settings.vintageFilterId,
+        vintageStrength: current.settings.vintageStrength,
         autoValues: auto.values,
         autoSummary: auto.summary,
         sliders: { ...current.settings.sliders },
@@ -822,6 +919,8 @@ function applyCurrentSettingsToAll() {
         presetStrength: current.settings.presetStrength,
         portraitFilterId: current.settings.portraitFilterId,
         portraitStrength: current.settings.portraitStrength,
+        vintageFilterId: current.settings.vintageFilterId,
+        vintageStrength: current.settings.vintageStrength,
         autoValues: null,
         autoSummary: '',
         sliders: { ...current.settings.sliders },
@@ -961,6 +1060,28 @@ function handlePortraitFilterClick(filterId) {
   updateFilmstripEditedDot(state.activeIndex);
 }
 
+function handleVintageFilterClick(filterId) {
+  const photo = getActivePhoto();
+  if (!photo) {
+    showToast('請先匯入照片（或點「載入測試範例圖試玩」）');
+    return;
+  }
+
+  const filter = VINTAGE_FILTER_MAP[filterId];
+  if (!filter) return;
+
+  if (photo.settings.vintageFilterId === filterId) {
+    photo.settings.vintageFilterId = null;
+  } else {
+    photo.settings.vintageFilterId = filterId;
+    photo.settings.vintageStrength = filter.defaultStrength;
+  }
+
+  syncControlsFromActivePhoto();
+  scheduleRender();
+  updateFilmstripEditedDot(state.activeIndex);
+}
+
 function syncControlsFromActivePhoto() {
   const photo = getActivePhoto();
   const s = photo ? photo.settings : createInitialPhotoSettings();
@@ -984,12 +1105,24 @@ function syncControlsFromActivePhoto() {
     btn.setAttribute('aria-pressed', String(isActive));
   }
 
-  // Tab indicator dots so users always see active effects across both tabs
+  // Vintage filter card active highlights
+  for (const filter of VINTAGE_FILTERS) {
+    const btn = vintageButtons[filter.id];
+    if (!btn) continue;
+    const isActive = s.vintageFilterId === filter.id;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  }
+
+  // Tab indicator dots so users always see active effects across all 3 tabs
   const hasStage = Boolean(s.presetId || s.coolWhite);
   const hasPortrait = Boolean(s.portraitFilterId);
+  const hasVintage = Boolean(s.vintageFilterId);
   els.tabDotStage.classList.toggle('hidden', !hasStage);
   els.tabDotPortrait.classList.toggle('hidden', !hasPortrait);
+  els.tabDotVintage.classList.toggle('hidden', !hasVintage);
   els.btnClearPortrait.classList.toggle('hidden', !hasPortrait);
+  els.btnClearVintage.classList.toggle('hidden', !hasVintage);
 
   // Combined active preset summary pill
   const activeLabels = [];
@@ -1001,6 +1134,9 @@ function syncControlsFromActivePhoto() {
   }
   if (s.portraitFilterId && PORTRAIT_FILTER_MAP[s.portraitFilterId]) {
     activeLabels.push(`${PORTRAIT_FILTER_MAP[s.portraitFilterId].name} ${s.portraitStrength}%`);
+  }
+  if (s.vintageFilterId && VINTAGE_FILTER_MAP[s.vintageFilterId]) {
+    activeLabels.push(`${VINTAGE_FILTER_MAP[s.vintageFilterId].name} ${s.vintageStrength}%`);
   }
   if (activeLabels.length > 0) {
     els.activePresetPill.textContent = activeLabels.join(' + ');
@@ -1028,6 +1164,15 @@ function syncControlsFromActivePhoto() {
   els.quickStrengthBtns.forEach((btn) => {
     const pct = Number(btn.dataset.portraitPct);
     btn.classList.toggle('active', hasPortrait && pStrength === pct);
+  });
+
+  // Vintage filter strength slider & quick preset pill highlights
+  const vStrength = s.vintageStrength ?? 85;
+  els.sliderVintageStrength.value = String(vStrength);
+  els.valVintageStrength.textContent = `${vStrength}%`;
+  els.vintageQuickBtns.forEach((btn) => {
+    const pct = Number(btn.dataset.vintagePct);
+    btn.classList.toggle('active', hasVintage && vStrength === pct);
   });
 
   // Individual fine-tune sliders
@@ -1097,17 +1242,17 @@ function renderActivePreview() {
   const photo = getActivePhoto();
   if (!photo) return;
   const params = computeEffectiveParams(photo.settings);
-  const minDim = Math.min(photo.previewCanvas.width, photo.previewCanvas.height);
+  const w = photo.previewCanvas.width;
+  const h = photo.previewCanvas.height;
+  const minDim = Math.min(w, h);
 
   if (glRenderer && glRenderer.ready) {
-    glRenderer.render(params, [0, 0, 1, 1], minDim);
+    glRenderer.render(params, [0, 0, 1, 1], minDim, [w, h]);
   } else if (cpuPreviewCtx) {
-    const w = photo.previewCanvas.width;
-    const h = photo.previewCanvas.height;
     cpuPreviewCtx.drawImage(photo.previewCanvas, 0, 0);
     if (!isIdentityParams(params)) {
       const imgData = cpuPreviewCtx.getImageData(0, 0, w, h);
-      processImageDataCPU(imgData, params, [0, 0, 1, 1], minDim);
+      processImageDataCPU(imgData, params, [0, 0, 1, 1], minDim, [w, h]);
       cpuPreviewCtx.putImageData(imgData, 0, 0);
     }
   }
@@ -1123,6 +1268,7 @@ function buildOutputFilename(photo, format) {
   const tags = [];
   if (photo.settings.presetId) tags.push(photo.settings.presetId);
   if (photo.settings.portraitFilterId) tags.push(photo.settings.portraitFilterId);
+  if (photo.settings.vintageFilterId) tags.push(photo.settings.vintageFilterId);
   const suffix = tags.length > 0 ? `_${tags.join('_')}` : '_fixed';
   return `${stem}${suffix}.${ext}`;
 }

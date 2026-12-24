@@ -165,16 +165,19 @@
       <!-- Right / Bottom Control Panel -->
       <aside class="controls-column" aria-label="調色與匯出控制區">
         <div class="panel-card">
-          <!-- Mode Switcher: Stage Light Cast Removal vs Portrait Filters -->
-          <div class="panel-mode-tabs" role="tablist" aria-label="修圖模式切換">
+          <!-- Mode Switcher: Stage Light Cast Removal vs Portrait Filters vs Vintage Film -->
+          <div class="panel-mode-tabs three-tabs" role="tablist" aria-label="修圖模式切換">
             <button type="button" id="tab-stage" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panel-stage">
               <span>舞台去偏色</span>
               <span class="tab-dot hidden" id="tab-dot-stage"></span>
             </button>
             <button type="button" id="tab-portrait" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-portrait">
               <span>人像濾鏡</span>
-              <span class="tab-badge">閃光 G7×2</span>
               <span class="tab-dot hidden" id="tab-dot-portrait"></span>
+            </button>
+            <button type="button" id="tab-vintage" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-vintage">
+              <span>復古底片</span>
+              <span class="tab-dot hidden" id="tab-dot-vintage"></span>
             </button>
           </div>
 
@@ -191,7 +194,7 @@
                 <h2>一鍵預設</h2>
               </div>
               <p class="section-helper">
-                先看臉被什麼顏色的燈打偏了，點對應的預設；嫌太重或太輕就拖「預設總程度」，再用下面的滑桿微調。可與「人像濾鏡」自由疊加。
+                先看臉被什麼顏色的燈打偏了，點對應的預設；嫌太重或太輕就拖「預設總程度」，再用下面的滑桿微調。可與「人像濾鏡」、「復古底片」自由疊加。
               </p>
 
               <div class="preset-grid" id="preset-grid" role="group" aria-label="舞台燈光一鍵預設">
@@ -225,7 +228,7 @@
                 <button type="button" id="btn-clear-portrait" class="mini-text-btn hidden">關閉濾鏡</button>
               </div>
               <p class="section-helper">
-                收錄林襄推薦的「閃光 G7×2」等 6 款人像光效：自帶閃光立體補光＋保五官微柔膚＋細節銳化，救暗光逆光也不會變模糊。可單獨套用或疊加在舞台去偏色後使用。
+                收錄林襄推薦的「閃光 G7×2」等 6 款人像光效：自帶閃光立體補光＋保五官微柔膚＋細節銳化，救暗光逆光也不會變模糊。可單獨套用或與其他模式疊加。
               </p>
 
               <div class="portrait-grid" id="portrait-grid" role="group" aria-label="人像濾鏡預設">
@@ -243,7 +246,7 @@
                 </div>
               </div>
               <input type="range" id="slider-portrait-strength" class="range-input accent" min="0" max="100" step="1" value="20" />
-              <div class="quick-strength-row" role="group" aria-label="快捷濾鏡強度">
+              <div class="quick-strength-row" role="group" aria-label="快捷人像濾鏡強度">
                 <button type="button" class="quick-pill" data-portrait-pct="20">20% 林襄推薦</button>
                 <button type="button" class="quick-pill" data-portrait-pct="40">40% 偏暗救圖</button>
                 <button type="button" class="quick-pill" data-portrait-pct="65">65% 極暗夜拍</button>
@@ -251,12 +254,46 @@
             </section>
           </div>
 
-          <!-- Global Reset Bar (always reachable in both tabs) -->
+          <!-- Panel C: Vintage Film Filters (Warm Fade, Olive Film, Kodak Gold, Classic Chrome, 800T, Lomo) -->
+          <div id="panel-vintage" class="hidden" role="tabpanel" aria-labelledby="tab-vintage">
+            <section class="control-section">
+              <div class="section-heading">
+                <h2>復古底片色調</h2>
+                <button type="button" id="btn-clear-vintage" class="mini-text-btn hidden">關閉底片</button>
+              </div>
+              <p class="section-helper">
+                霧面柔黑暗部、高低光分離色調與自然 35mm 底片顆粒。套用後可於下方微調「底片顆粒」、「霧面褪色黑階」、「色溫／對比／飽和度」。
+              </p>
+
+              <div class="portrait-grid" id="vintage-grid" role="group" aria-label="復古底片濾鏡預設">
+                <!-- Populated dynamically from VINTAGE_FILTERS -->
+              </div>
+            </section>
+
+            <!-- Vintage Filter Strength + Quick Presets -->
+            <section class="control-section strength-section">
+              <div class="slider-row-head">
+                <label for="slider-vintage-strength" class="slider-label-strong">底片強度</label>
+                <div class="slider-value-group">
+                  <span class="slider-value" id="val-vintage-strength">85%</span>
+                  <button type="button" class="reset-single-btn" id="btn-reset-vintage-strength" title="回復為建議強度">預設</button>
+                </div>
+              </div>
+              <input type="range" id="slider-vintage-strength" class="range-input accent" min="0" max="100" step="1" value="85" />
+              <div class="quick-strength-row" role="group" aria-label="快捷復古底片強度">
+                <button type="button" class="quick-pill vintage-quick-pill" data-vintage-pct="50">50% 輕復古</button>
+                <button type="button" class="quick-pill vintage-quick-pill" data-vintage-pct="85">85% 標準底片</button>
+                <button type="button" class="quick-pill vintage-quick-pill" data-vintage-pct="100">100% 濃郁底片</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Global Reset Bar (always reachable in all tabs) -->
           <section class="control-section reset-section">
             <button type="button" id="btn-reset" class="reset-bar-btn">
               <span class="preset-dot" style="background: #94A3B8;"></span>
               <span class="reset-title">重置</span>
-              <span class="reset-desc">回到原圖，清除預設與人像濾鏡，所有滑桿歸零</span>
+              <span class="reset-desc">回到原圖，清除所有預設與濾鏡，所有滑桿歸零</span>
             </button>
           </section>
 

@@ -18,6 +18,13 @@ export const DEFAULT_SLIDERS = Object.freeze({
   flashLight: 0,     // Direct camera flash center lift + subtle 3D depth vignette
   skinSmooth: 0,     // Edge-preserving skin-only blemish softening (keeps eyes/hair sharp)
   sharpen: 0,        // Crisp detail/makeup unsharp mask sharpening
+  // Vintage film optics & split-toning
+  filmFade: 0,       // 0 to 100: Lifted matte film black point (soft vintage toe)
+  filmGrain: 0,      // 0 to 100: Organic luminance-weighted 35mm film grain
+  vignette: 0,       // 0 to 100: Gentle vintage lens corner falloff
+  shadowWarm: 0,     // -100 (cool teal/blue shadows) to +100 (warm amber shadows)
+  shadowGreen: 0,    // -100 (magenta shadows) to +100 (olive/green film shadows)
+  highlightWarm: 0,  // -100 (cool highlights) to +100 (creamy warm ivory highlights)
   // Targeted stage-light cast suppression (0 to 100)
   suppressBlue: 0,
   suppressRed: 0,
@@ -364,10 +371,192 @@ export const PORTRAIT_FILTERS = [
   },
 ];
 
+/**
+ * Curated Vintage Film Filters (matching reference soft-matte warm-gray & warm-olive film looks)
+ * Fully stackable with Stage Light removal & Portrait Filters, or usable standalone.
+ */
+export const VINTAGE_FILTERS = [
+  {
+    id: 'vintage-warm-fade',
+    name: '復古暖灰',
+    badge: '自然淡彩',
+    accent: 'linear-gradient(135deg, #EAE6DF 0%, #CFC8BC 55%, #8D9499 100%)',
+    defaultStrength: 85,
+    description: '微暖奶油灰調、霧面柔黑暗部與細膩底片顆粒，降低數位刺眼飽和度（對應參考圖 1）',
+    values: {
+      temperature: 14,
+      tint: 2,
+      exposure: 2,
+      contrast: -12,
+      highlights: -18,
+      shadows: 14,
+      whites: -4,
+      dehaze: -6,
+      saturation: -24,
+      vibrance: -8,
+      suppressBlue: 24,
+      filmFade: 38,
+      filmGrain: 26,
+      vignette: 18,
+      shadowWarm: -8,
+      shadowGreen: 10,
+      highlightWarm: 26,
+    },
+  },
+  {
+    id: 'vintage-olive-film',
+    name: '復古暖綠',
+    badge: '富士懷舊',
+    accent: 'linear-gradient(135deg, #ECE8D8 0%, #C6C5A8 55%, #6A7668 100%)',
+    defaultStrength: 85,
+    description: '奶油微暖高光＋經典橄欖青暗部、柔和霧面黑階與銀鹽顆粒（對應參考圖 2）',
+    values: {
+      temperature: 22,
+      tint: -14,
+      exposure: 0,
+      contrast: -8,
+      highlights: -20,
+      shadows: 10,
+      whites: -4,
+      dehaze: -4,
+      saturation: -28,
+      vibrance: -10,
+      suppressBlue: 34,
+      suppressCyan: 18,
+      filmFade: 42,
+      filmGrain: 30,
+      vignette: 22,
+      shadowWarm: -16,
+      shadowGreen: 34,
+      highlightWarm: 38,
+    },
+  },
+  {
+    id: 'vintage-kodak-gold',
+    name: '柯達金黃',
+    badge: 'Gold 200',
+    accent: 'linear-gradient(135deg, #FCE7C2 0%, #E7BE7D 55%, #8C6D4B 100%)',
+    defaultStrength: 75,
+    description: '溫暖蜂蜜金黃高光、柔和暖棕暗部與輕復古顆粒，日常街拍與陽光咖啡廳超有味',
+    values: {
+      temperature: 34,
+      tint: 6,
+      exposure: 4,
+      contrast: -6,
+      highlights: -16,
+      shadows: 12,
+      whites: 2,
+      dehaze: -4,
+      saturation: -14,
+      vibrance: 6,
+      suppressBlue: 28,
+      filmFade: 32,
+      filmGrain: 24,
+      vignette: 20,
+      shadowWarm: 16,
+      shadowGreen: 8,
+      highlightWarm: 46,
+    },
+  },
+  {
+    id: 'vintage-classic-chrome',
+    name: '富士清冷',
+    badge: '紀實底片',
+    accent: 'linear-gradient(135deg, #E3ECEF 0%, #AFC2C9 55%, #566872 100%)',
+    defaultStrength: 75,
+    description: '收斂低飽和、青灰暗部與克制柔和的高光，呈現 Classic Chrome 日系紀實質感',
+    values: {
+      temperature: -12,
+      tint: -8,
+      exposure: 2,
+      contrast: 4,
+      highlights: -24,
+      shadows: 10,
+      whites: -6,
+      dehaze: 4,
+      saturation: -32,
+      vibrance: -12,
+      suppressBlue: 20,
+      suppressYellow: 18,
+      filmFade: 30,
+      filmGrain: 22,
+      vignette: 16,
+      shadowWarm: -28,
+      shadowGreen: 18,
+      highlightWarm: 10,
+    },
+  },
+  {
+    id: 'vintage-hk-800t',
+    name: '港風霓虹',
+    badge: '800T 電影',
+    accent: 'linear-gradient(135deg, #F6D2B8 0%, #6D9D9B 55%, #1E3B42 100%)',
+    defaultStrength: 75,
+    description: '電影青綠暗部搭配暖紅霓虹高光，夜晚街景、散場街拍一秒出王家衛膠片感',
+    values: {
+      temperature: -10,
+      tint: -12,
+      exposure: -2,
+      contrast: 10,
+      highlights: -18,
+      shadows: 14,
+      whites: 0,
+      dehaze: 4,
+      saturation: -12,
+      vibrance: 8,
+      suppressYellow: 16,
+      filmFade: 36,
+      filmGrain: 34,
+      vignette: 28,
+      shadowWarm: -38,
+      shadowGreen: 36,
+      highlightWarm: 42,
+    },
+  },
+  {
+    id: 'vintage-lomo-fade',
+    name: '懷舊褪色',
+    badge: '老照片感',
+    accent: 'linear-gradient(135deg, #EFE3D0 0%, #C5AE96 55%, #6B5C54 100%)',
+    defaultStrength: 80,
+    description: '明顯霧面褪色黑階、復古暗角與明顯銀鹽顆粒，一鍵拉滿 90 年代舊相片氛圍',
+    values: {
+      temperature: 26,
+      tint: 4,
+      exposure: 2,
+      contrast: -18,
+      highlights: -24,
+      shadows: 20,
+      whites: -8,
+      dehaze: -12,
+      saturation: -34,
+      vibrance: -14,
+      suppressBlue: 32,
+      filmFade: 62,
+      filmGrain: 42,
+      vignette: 36,
+      shadowWarm: 12,
+      shadowGreen: 16,
+      highlightWarm: 44,
+    },
+  },
+];
+
 export const PRESET_MAP = Object.fromEntries(PRESETS.map((p) => [p.id, p]));
 export const PORTRAIT_FILTER_MAP = Object.fromEntries(PORTRAIT_FILTERS.map((f) => [f.id, f]));
+export const VINTAGE_FILTER_MAP = Object.fromEntries(VINTAGE_FILTERS.map((f) => [f.id, f]));
 
 export const SLIDER_GROUPS = [
+  {
+    id: 'vintage',
+    title: '復古底片質感（顆粒與霧面）',
+    collapsed: false,
+    sliders: [
+      { key: 'filmGrain', label: '底片顆粒', min: 0, max: 100, leftHint: '無顆粒', rightHint: '濃郁銀鹽' },
+      { key: 'filmFade', label: '霧面褪色黑階', min: 0, max: 100, leftHint: '純黑', rightHint: '柔和霧面' },
+      { key: 'vignette', label: '復古暗角', min: 0, max: 100, leftHint: '無', rightHint: '明顯暗角' },
+    ],
+  },
   {
     id: 'portrait',
     title: '人像光效與畫質細節',
@@ -381,7 +570,7 @@ export const SLIDER_GROUPS = [
   {
     id: 'color',
     title: '白平衡與色彩',
-    collapsed: false,
+    collapsed: true,
     sliders: [
       { key: 'temperature', label: '色溫', min: -100, max: 100, leftHint: '冷藍', rightHint: '暖黃' },
       { key: 'tint', label: '色調', min: -100, max: 100, leftHint: '偏綠', rightHint: '洋紅' },
@@ -425,6 +614,8 @@ export function createInitialPhotoSettings() {
     presetStrength: 100,        // 0 to 150 (%) for stage-light presets
     portraitFilterId: null,     // Active portrait filter ID (e.g. 'flash-g7x2') or null
     portraitStrength: 20,       // 0 to 100 (%) for portrait filter
+    vintageFilterId: null,      // Active vintage film filter ID (e.g. 'vintage-warm-fade') or null
+    vintageStrength: 85,        // 0 to 100 (%) for vintage filter
     autoValues: null,           // Computed values when presetId === 'auto'
     autoSummary: '',            // Human-readable cast diagnosis from auto-correct
     sliders: { ...DEFAULT_SLIDERS },
@@ -433,11 +624,12 @@ export function createInitialPhotoSettings() {
 
 /**
  * Computes final effective parameters in normalized shader units
- * from stage preset + coolWhite + portrait filter + manual sliders.
+ * from stage preset + coolWhite + portrait filter + vintage filter + manual sliders.
  */
 export function computeEffectiveParams(settings) {
   const stageScale = (settings.presetStrength ?? 100) / 100;
   const portraitScale = (settings.portraitStrength ?? 20) / 100;
+  const vintageScale = (settings.vintageStrength ?? 85) / 100;
   const effective = { ...DEFAULT_SLIDERS };
 
   // 1. Base stage-light preset (or computed auto preset)
@@ -476,12 +668,22 @@ export function computeEffectiveParams(settings) {
     }
   }
 
-  // 4. Manual fine-tuning sliders (always additive)
+  // 4. Stackable Vintage Film Filter (e.g. 復古暖灰 / 復古暖綠)
+  if (settings.vintageFilterId && VINTAGE_FILTER_MAP[settings.vintageFilterId]) {
+    const vfValues = VINTAGE_FILTER_MAP[settings.vintageFilterId].values;
+    for (const key of SLIDER_KEYS) {
+      if (vfValues[key]) {
+        effective[key] += vfValues[key] * vintageScale;
+      }
+    }
+  }
+
+  // 5. Manual fine-tuning sliders (always additive)
   for (const key of SLIDER_KEYS) {
     effective[key] += settings.sliders[key] || 0;
   }
 
-  // 5. Clamp safely & normalize
+  // 6. Clamp safely & normalize
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   return {
     temperature: clamp(effective.temperature, -150, 150) / 100,
@@ -497,6 +699,12 @@ export function computeEffectiveParams(settings) {
     flashLight: clamp(effective.flashLight, 0, 140) / 100,
     skinSmooth: clamp(effective.skinSmooth, 0, 120) / 100,
     sharpen: clamp(effective.sharpen, 0, 120) / 100,
+    filmFade: clamp(effective.filmFade, 0, 120) / 100,
+    filmGrain: clamp(effective.filmGrain, 0, 120) / 100,
+    vignette: clamp(effective.vignette, 0, 120) / 100,
+    shadowWarm: clamp(effective.shadowWarm, -100, 100) / 100,
+    shadowGreen: clamp(effective.shadowGreen, -100, 100) / 100,
+    highlightWarm: clamp(effective.highlightWarm, -100, 100) / 100,
     suppressBlue: clamp(effective.suppressBlue, 0, 140) / 100,
     suppressRed: clamp(effective.suppressRed, 0, 140) / 100,
     suppressPurple: clamp(effective.suppressPurple, 0, 140) / 100,

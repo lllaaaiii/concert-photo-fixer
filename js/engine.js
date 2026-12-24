@@ -27,6 +27,7 @@ const FRAGMENT_SHADER_SRC = `
   uniform sampler2D u_image;
   uniform vec2 u_texelStep;   // Resolution-normalized sample step in tile UV units
   uniform vec4 u_uvRect;      // (x0, y0, w, h) of current tile in full-image [0,1] space
+  uniform vec2 u_fullSize;    // Full image pixel dimensions for seamless grain cells
 
   uniform float u_temp;
   uniform float u_tint;
@@ -43,6 +44,13 @@ const FRAGMENT_SHADER_SRC = `
   uniform float u_skinSmooth;
   uniform float u_sharpen;
 
+  uniform float u_filmFade;
+  uniform float u_filmGrain;
+  uniform float u_vignette;
+  uniform float u_shadowWarm;
+  uniform float u_shadowGreen;
+  uniform float u_highlightWarm;
+
   uniform float u_supBlue;
   uniform float u_supRed;
   uniform float u_supPurple;
@@ -55,6 +63,12 @@ const FRAGMENT_SHADER_SRC = `
 
   float getLuma(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
+  }
+
+  float filmHash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
   }
 
   vec3 rgbToHsl(vec3 c) {
@@ -288,6 +302,55 @@ const FRAGMENT_SHADER_SRC = `
         float satScale = 1.0 + u_saturation * 0.85;
         c = clamp(mix(vec3(getLuma(c)), c, max(0.0, satScale)), 0.0, 1.0);
       }
+    }
+
+    // 10. Vintage Split-Toning (creamy warm highlights + cool/olive analog shadows)
+    if (abs(u_shadowWarm) > 0.001 || abs(u_shadowGreen) > 0.001 || abs(u_highlightWarm) > 0.001) {
+      float luma = getLuma(c);
+      float shMask = (1.0 - smoothstep(0.05, 0.62, luma)) * (0.25 + 0.75 * smoothstep(0.0, 0.14, luma));
+      float hiMask = smoothstep(0.32, 0.92, luma);
+
+      vec3 shTint = vec3(
+         u_shadowWarm * 0.08 - u_shadowGreen * 0.055,
+         u_shadowGreen * 0.065 + u_shadowWarm * 0.015,
+        -u_shadowWarm * 0.085 - u_shadowGreen * 0.015
+      );
+      vec3 hiTint = vec3(
+         u_highlightWarm * 0.085,
+         u_highlightWarm * 0.055,
+        -u_highlightWarm * 0.095
+      );
+
+      c = clamp(c + shTint * shMask + hiTint * hiMask, 0.0, 1.0);
+    }
+
+    // 11. Matte Film Fade (lifted analog black point + soft highlight ceiling)
+    if (u_filmFade > 0.001) {
+      float lift = u_filmFade * 0.095;
+      float ceilDrop = u_filmFade * 0.032;
+      c = lift + c * (1.0 - lift - ceilDrop);
+      c = clamp(c, 0.0, 1.0);
+    }
+
+    // 12. Gentle Vintage Lens Vignette
+    if (u_vignette > 0.001) {
+      vec2 vd = (fullUv - vec2(0.5)) * vec2(1.18, 1.18);
+      float vDist = length(vd);
+      float vigMask = smoothstep(0.36, 0.98, vDist);
+      c *= (1.0 - vigMask * u_vignette * 0.36);
+    }
+
+    // 13. Organic Luminance-Weighted 35mm Film Grain (global coordinates -> zero tile seams!)
+    if (u_filmGrain > 0.001) {
+      float grainCell = max(1.0, min(u_fullSize.x, u_fullSize.y) / 900.0);
+      vec2 cellCoord = floor((fullUv * u_fullSize) / grainCell);
+      float n1 = filmHash(cellCoord);
+      float n2 = filmHash(cellCoord + vec2(19.37, 47.13));
+      // Triangular/Gaussian-like centered noise in [-1, 1]
+      float grain = (n1 + n2 - 1.0);
+      float luma = getLuma(c);
+      float midMask = 1.0 - abs(2.0 * luma - 1.0) * 0.62;
+      c = clamp(c + vec3(grain * u_filmGrain * 0.072 * midMask), 0.0, 1.0);
     }
 
     return clamp(c, 0.0, 1.0);
@@ -602,14 +665,72 @@ function gradePixelCPU(r, g, b, u, v, p, pre) {
     b = clamp01(luma + (b - luma) * satScale);
   }
 
+  if (Math.abs(p.shadowWarm) > 0.001 || Math.abs(p.shadowGreen) > 0.001 || Math.abs(p.highlightWarm) > 0.001) {
+    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const shMask = (1 - smoothstep(0.05, 0.62, luma)) * (0.25 + 0.75 * smoothstep(0.0, 0.14, luma));
+    const hiMask = smoothstep(0.32, 0.92, luma);
+    r = clamp01(r + (p.shadowWarm * 0.08 - p.shadowGreen * 0.055) * shMask + p.highlightWarm * 0.085 * hiMask);
+    g = clamp01(g + (p.shadowGreen * 0.065 + p.shadowWarm * 0.015) * shMask + p.highlightWarm * 0.055 * hiMask);
+    b = clamp01(b + (-p.shadowWarm * 0.085 - p.shadowGreen * 0.015) * shMask - p.highlightWarm * 0.095 * hiMask);
+  }
+
+  if (p.filmFade > 0.001) {
+    const lift = p.filmFade * 0.095;
+    const scale = 1 - lift - p.filmFade * 0.032;
+    r = clamp01(lift + r * scale);
+    g = clamp01(lift + g * scale);
+    b = clamp01(lift + b * scale);
+  }
+
+  if (p.vignette > 0.001) {
+    const vDist = Math.hypot((u - 0.5) * 1.18, (v - 0.5) * 1.18);
+    const vig = 1 - smoothstep(0.36, 0.98, vDist) * p.vignette * 0.36;
+    r *= vig;
+    g *= vig;
+    b *= vig;
+  }
+
+  if (p.filmGrain > 0.001) {
+    const fw = pre.fullW;
+    const fh = pre.fullH;
+    const cell = Math.max(1, Math.min(fw, fh) / 900);
+    const cx = Math.floor((u * fw) / cell);
+    const cy = Math.floor((v * fh) / cell);
+    const h1 = cpuFilmHash(cx, cy);
+    const h2 = cpuFilmHash(cx + 19.37, cy + 47.13);
+    const grain = (h1 + h2 - 1);
+    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const midMask = 1 - Math.abs(2 * luma - 1) * 0.62;
+    const delta = grain * p.filmGrain * 0.072 * midMask;
+    r = clamp01(r + delta);
+    g = clamp01(g + delta);
+    b = clamp01(b + delta);
+  }
+
   return [clamp01(r), clamp01(g), clamp01(b)];
 }
 
-export function processImageDataCPU(imageData, p, uvRect = [0, 0, 1, 1], fullMinDim = null) {
+function cpuFilmHash(x, y) {
+  const f = (n) => n - Math.floor(n);
+  let px = f(x * 0.1031);
+  let py = f(y * 0.1031);
+  let pz = px;
+  const d = px * (py + 33.33) + py * (pz + 33.33) + pz * (px + 33.33);
+  px += d;
+  py += d;
+  pz += d;
+  return f((px + py) * pz);
+}
+
+export function processImageDataCPU(imageData, p, uvRect = [0, 0, 1, 1], fullMinDim = null, fullSize = null) {
   const data = imageData.data;
   const w = imageData.width || 1;
   const h = imageData.height || Math.max(1, data.length / 4);
+  const fullW = fullSize ? fullSize[0] : w;
+  const fullH = fullSize ? fullSize[1] : h;
   const pre = {
+    fullW,
+    fullH,
     anySup:
       p.suppressBlue + p.suppressRed + p.suppressPurple + p.suppressGreen +
       p.suppressYellow + p.suppressCyan + p.suppressPink,
@@ -802,11 +923,13 @@ export class WebGLColorRenderer {
     this.texture = texture;
 
     const uniformNames = [
-      'u_image', 'u_texelStep', 'u_uvRect',
+      'u_image', 'u_texelStep', 'u_uvRect', 'u_fullSize',
       'u_temp', 'u_tint', 'u_exposure', 'u_contrast',
       'u_highlights', 'u_shadows', 'u_whites', 'u_dehaze',
       'u_saturation', 'u_vibrance',
       'u_flashLight', 'u_skinSmooth', 'u_sharpen',
+      'u_filmFade', 'u_filmGrain', 'u_vignette',
+      'u_shadowWarm', 'u_shadowGreen', 'u_highlightWarm',
       'u_supBlue', 'u_supRed', 'u_supPurple', 'u_supGreen',
       'u_supYellow', 'u_supCyan', 'u_supPink',
     ];
@@ -833,7 +956,7 @@ export class WebGLColorRenderer {
     return true;
   }
 
-  render(params, uvRect = [0, 0, 1, 1], fullMinDim = null) {
+  render(params, uvRect = [0, 0, 1, 1], fullMinDim = null, fullSize = null) {
     if (!this.ready) return false;
     const gl = this.gl;
     gl.useProgram(this.program);
@@ -841,11 +964,13 @@ export class WebGLColorRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.uniform1i(this.uniforms.u_image, 0);
 
-    // Scale spatial filter kernel proportionally to image size so 4K/24MP export matches preview look!
-    const refMin = fullMinDim || Math.min(this.tileWidth, this.tileHeight);
+    const fw = fullSize ? fullSize[0] : this.tileWidth;
+    const fh = fullSize ? fullSize[1] : this.tileHeight;
+    const refMin = fullMinDim || Math.min(fw, fh);
     const stepPx = Math.max(1.0, Math.min(6.0, refMin / 950.0));
     gl.uniform2f(this.uniforms.u_texelStep, stepPx / this.tileWidth, stepPx / this.tileHeight);
     gl.uniform4f(this.uniforms.u_uvRect, uvRect[0], uvRect[1], uvRect[2], uvRect[3]);
+    gl.uniform2f(this.uniforms.u_fullSize, fw, fh);
 
     gl.uniform1f(this.uniforms.u_temp, params.temperature);
     gl.uniform1f(this.uniforms.u_tint, params.tint);
@@ -861,6 +986,13 @@ export class WebGLColorRenderer {
     gl.uniform1f(this.uniforms.u_flashLight, params.flashLight);
     gl.uniform1f(this.uniforms.u_skinSmooth, params.skinSmooth);
     gl.uniform1f(this.uniforms.u_sharpen, params.sharpen);
+
+    gl.uniform1f(this.uniforms.u_filmFade, params.filmFade);
+    gl.uniform1f(this.uniforms.u_filmGrain, params.filmGrain);
+    gl.uniform1f(this.uniforms.u_vignette, params.vignette);
+    gl.uniform1f(this.uniforms.u_shadowWarm, params.shadowWarm);
+    gl.uniform1f(this.uniforms.u_shadowGreen, params.shadowGreen);
+    gl.uniform1f(this.uniforms.u_highlightWarm, params.highlightWarm);
 
     gl.uniform1f(this.uniforms.u_supBlue, params.suppressBlue);
     gl.uniform1f(this.uniforms.u_supRed, params.suppressRed);
@@ -1137,12 +1269,12 @@ export async function exportFullResolution(photoItem, params, format = 'jpeg', o
 
           if (tileRenderer.ready) {
             tileRenderer.uploadSource(tileSrcCanvas, pw, ph);
-            tileRenderer.render(params, uvRect, fullMinDim);
+            tileRenderer.render(params, uvRect, fullMinDim, [width, height]);
             // Blit only the exact unpadded inner tile onto outCanvas
             outCtx.drawImage(tileGlCanvas, innerX, innerY, sw, sh, sx, sy, sw, sh);
           } else {
             const imgData = tileSrcCtx.getImageData(0, 0, pw, ph);
-            processImageDataCPU(imgData, params, uvRect, fullMinDim);
+            processImageDataCPU(imgData, params, uvRect, fullMinDim, [width, height]);
             tileSrcCtx.putImageData(imgData, 0, 0);
             outCtx.drawImage(tileSrcCanvas, innerX, innerY, sw, sh, sx, sy, sw, sh);
           }
