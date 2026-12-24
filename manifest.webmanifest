@@ -1,0 +1,26 @@
+{
+  "name": "舞台光線救星 — 演唱會原畫質去偏色",
+  "short_name": "舞台光線救星",
+  "description": "專為演唱會與現場照片打造的純本機去偏色工具，支援 100% 原解析度無損匯出與離線使用。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F2F5F9",
+  "theme_color": "#F2F5F9",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

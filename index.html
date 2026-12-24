@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>舞台光線救星｜演唱會照片原畫質一鍵去偏色</title>
+  <meta name="description" content="專為演唱會與現場舞台照片打造的純本機去偏色工具：一鍵去藍光、紅光、紫光、綠光、黃光、青光、粉洋紅光與冷白面光，支援手機與電腦、左右滑動對比，100% 原解析度無損匯出並保留 EXIF。" />
+  <meta name="theme-color" content="#F3F5F8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="舞台光線救星" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+        <div class="brand-text">
+          <h1>舞台光線救星</h1>
+          <span class="brand-sub">純本機運算 · 原畫質不壓縮</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-install-pwa" class="chip-btn hidden" title="安裝到桌面或主畫面">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>安裝 App</span>
+        </button>
+
+        <button type="button" id="btn-add-photos-header" class="primary-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>匯入照片</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left / Top Photo Stage -->
+      <section class="stage-column" aria-label="照片預覽與前後對比區">
+        <div class="stage-card" id="drop-zone">
+          <!-- Empty State (shown before any photo is loaded) -->
+          <div class="empty-stage" id="empty-stage">
+            <div class="empty-visual">
+              <div class="stage-light-ring" aria-hidden="true">
+                <span class="dot d-blue"></span>
+                <span class="dot d-purple"></span>
+                <span class="dot d-pink"></span>
+                <span class="dot d-red"></span>
+              </div>
+              <svg class="upload-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+            </div>
+            <h2>拖曳或選取演唱會照片開始救圖</h2>
+            <p class="empty-desc">
+              支援單張或一次多張匯入（JPG / PNG / WebP），照片完全在你的裝置本機處理，不上傳伺服器、不壓縮解析度。
+            </p>
+            <div class="empty-actions">
+              <button type="button" id="btn-pick-photos" class="cta-upload-btn">
+                選擇照片（支援多選）
+              </button>
+              <button type="button" id="btn-load-demo" class="ghost-btn">
+                載入測試範例圖試玩
+              </button>
+            </div>
+            <div class="empty-guarantees">
+              <span>✓ 100% 原解析度輸出</span>
+              <span>✓ 無損 PNG / JPG 98% 保留 EXIF</span>
+              <span>✓ 支援離線使用</span>
+            </div>
+          </div>
+
+          <!-- Active Preview Canvas Area -->
+          <div class="preview-shell hidden" id="preview-shell">
+            <!-- Top Stage Bar: Resolution & Compare Mode -->
+            <div class="stage-toolbar">
+              <div class="photo-meta-pill" id="photo-meta-pill">
+                <span id="meta-resolution">-- × --</span>
+                <span class="meta-sep">·</span>
+                <span id="meta-quality-tag">100% 原畫質</span>
+              </div>
+
+              <div class="stage-tools-right">
+                <button type="button" id="btn-toggle-split" class="tool-chip active" aria-pressed="true" title="切換左右滑動對比">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/></svg>
+                  <span>左右對比</span>
+                </button>
+                <button type="button" id="btn-hold-original" class="tool-chip" title="按住即時查看原圖">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span>按住看原圖</span>
+                </button>
+                <button type="button" id="btn-stage-bg" class="tool-chip icon-only" title="切換預覽背景明暗">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Photo Viewport -->
+            <div class="viewport dark-bg" id="photo-viewport">
+              <div class="canvas-frame" id="canvas-frame">
+                <!-- Base Layer: Original untouched image -->
+                <canvas id="original-canvas" class="stage-canvas"></canvas>
+
+                <!-- Top Layer: Color-corrected WebGL/2D canvas (clipped by split slider) -->
+                <div class="after-layer" id="after-layer">
+                  <canvas id="preview-canvas" class="stage-canvas"></canvas>
+                </div>
+
+                <!-- Floating badges -->
+                <span class="compare-badge badge-before" id="badge-before">原圖</span>
+                <span class="compare-badge badge-after" id="badge-after">調色後</span>
+                <span class="compare-badge badge-hold hidden" id="badge-hold">檢視原圖中</span>
+
+                <!-- Split Compare Divider -->
+                <div class="split-divider" id="split-divider" role="slider" aria-label="左右滑動對比原圖與調色後" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+                  <div class="split-line"></div>
+                  <div class="split-handle" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 3 12 9 6"/><polyline points="15 6 21 12 15 18"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Auto-diagnosis banner (shown when auto-correct runs) -->
+            <div class="auto-banner hidden" id="auto-banner">
+              <span class="auto-dot"></span>
+              <span id="auto-banner-text"></span>
+            </div>
+
+            <!-- Multi-Photo Filmstrip -->
+            <div class="filmstrip-bar" id="filmstrip-bar">
+              <div class="filmstrip-header">
+                <span class="filmstrip-count" id="filmstrip-count">已載入 1 張照片</span>
+                <div class="filmstrip-actions">
+                  <button type="button" id="btn-apply-all" class="mini-text-btn hidden" title="將目前這張照片的調色設定套用到全部照片">
+                    套用目前調色到全部
+                  </button>
+                  <button type="button" id="btn-add-more" class="mini-text-btn">
+                    ＋ 加入照片
+                  </button>
+                  <button type="button" id="btn-clear-all" class="mini-text-btn danger">
+                    清空
+                  </button>
+                </div>
+              </div>
+              <div class="filmstrip-list" id="filmstrip-list" role="listbox" aria-label="已匯入的照片清單"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Control Panel -->
+      <aside class="controls-column" aria-label="調色與匯出控制區">
+        <div class="panel-card">
+          <!-- Section 1: One-click Presets -->
+          <section class="control-section">
+            <div class="section-heading">
+              <h2>一鍵預設</h2>
+              <span class="active-preset-pill hidden" id="active-preset-pill"></span>
+            </div>
+            <p class="section-helper">
+              先看臉被什麼顏色的燈打偏了，點對應的預設；嫌太重或太輕就拖「預設總程度」，再用下面的滑桿微調。預設只改顏色和明暗。
+            </p>
+
+            <div class="preset-grid" id="preset-grid" role="group" aria-label="舞台燈光一鍵預設">
+              <!-- Populated dynamically from presets.js -->
+            </div>
+
+            <button type="button" id="btn-reset" class="reset-bar-btn">
+              <span class="preset-dot" style="background: #94A3B8;"></span>
+              <span class="reset-title">重置</span>
+              <span class="reset-desc">回到原圖，預設程度回 100%，所有滑桿歸零</span>
+            </button>
+          </section>
+
+          <!-- Section 2: Master Preset Strength -->
+          <section class="control-section strength-section">
+            <div class="slider-row-head">
+              <label for="slider-preset-strength" class="slider-label-strong">預設總程度</label>
+              <div class="slider-value-group">
+                <span class="slider-value" id="val-preset-strength">100%</span>
+                <button type="button" class="reset-single-btn" id="btn-reset-strength" title="回復為 100%">100%</button>
+              </div>
+            </div>
+            <input type="range" id="slider-preset-strength" class="range-input accent" min="0" max="150" step="1" value="100" />
+            <div class="range-ticks">
+              <span>0%（原圖）</span>
+              <span>100%（標準）</span>
+              <span>150%（加強）</span>
+            </div>
+          </section>
+
+          <!-- Section 3: Fine-Tune Sliders -->
+          <section class="control-section sliders-section" id="sliders-container">
+            <!-- Populated dynamically from SLIDER_GROUPS -->
+          </section>
+
+          <!-- Section 4: Export Format & Lossless Output -->
+          <section class="control-section export-section">
+            <div class="export-format-row">
+              <span class="export-format-label">輸出畫質與格式</span>
+              <div class="segmented-control" role="radiogroup" aria-label="輸出格式選擇">
+                <button type="button" class="seg-btn active" data-format="jpeg" aria-checked="true" role="radio">
+                  原畫質 JPG 98%
+                </button>
+                <button type="button" class="seg-btn" data-format="png" aria-checked="false" role="radio">
+                  無損 PNG
+                </button>
+              </div>
+            </div>
+            <p class="export-note" id="export-format-note">
+              維持 100% 原始像素解析度不縮圖，JPG 98% 會自動保留原圖 EXIF 拍攝資訊與色彩設定檔。
+            </p>
+          </section>
+        </div>
+
+        <!-- Sticky Bottom 2×2 Action Grid (matches reference screenshot layout) -->
+        <div class="action-dock" id="action-dock">
+          <div class="action-grid">
+            <button type="button" id="btn-save-current-album" class="action-btn primary" disabled>
+              <span class="btn-label">保存當前到相冊</span>
+            </button>
+            <button type="button" id="btn-save-all-album" class="action-btn primary" disabled>
+              <span class="btn-label">保存全部到相冊</span>
+            </button>
+            <button type="button" id="btn-download-current" class="action-btn secondary" disabled>
+              <span class="btn-label">下載當前到文件</span>
+            </button>
+            <button type="button" id="btn-download-zip" class="action-btn secondary" disabled>
+              <span class="btn-label">全部 ZIP 下載到文件</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden />
+
+  <!-- Export Progress Overlay -->
+  <div class="progress-overlay hidden" id="progress-overlay" role="status" aria-live="polite">
+    <div class="progress-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="progress-title" id="progress-title">正在以原解析度匯出...</div>
+      <div class="progress-sub" id="progress-sub">全程本機無損處理，請稍候</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
