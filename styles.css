@@ -822,6 +822,206 @@ input {
   color: var(--text-secondary);
 }
 
+/* Mode Tab Switcher (Stage Light vs Portrait Filters) */
+.panel-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+}
+
+.mode-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mode-tab:hover {
+  color: var(--text-primary);
+}
+
+.mode-tab.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 4px rgba(23, 32, 48, 0.09);
+}
+
+.tab-badge {
+  font-size: 0.63rem;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: var(--radius-pill);
+  background: #FFF2E5;
+  color: #C25E12;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.01em;
+}
+
+.tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  flex-shrink: 0;
+}
+
+.active-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.summary-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Portrait Filter Cards */
+.portrait-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.portrait-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 11px 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.portrait-card:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.portrait-card:active {
+  transform: scale(0.985);
+}
+
+.portrait-card.active {
+  background: var(--bg-active);
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.portrait-card.featured {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, #FFFDF9 0%, #F4F9FE 100%);
+  border-color: #DCE8F5;
+}
+
+.portrait-card.featured.active {
+  background: linear-gradient(135deg, #FFF9F0 0%, #E8F4FB 100%);
+  border-color: var(--accent-strong);
+}
+
+.portrait-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  width: 100%;
+  margin-bottom: 5px;
+}
+
+.portrait-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  border: 1px solid rgba(23, 32, 48, 0.12);
+  flex-shrink: 0;
+}
+
+.portrait-badge {
+  margin-left: auto;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(47, 139, 192, 0.12);
+  color: var(--accent-strong);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.portrait-card.featured .portrait-badge {
+  background: #FFF1E0;
+  color: #C25E12;
+}
+
+/* Quick strength pills under Portrait Filter slider */
+.quick-strength-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.quick-pill {
+  flex: 1 1 auto;
+  min-width: 84px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.quick-pill:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.quick-pill.active {
+  background: var(--bg-active);
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
+}
+
+.reset-section {
+  padding-top: 12px !important;
+}
+
+.reset-section .reset-bar-btn {
+  margin-top: 0;
+}
+
 /* Full-width Reset Bar */
 .reset-bar-btn {
   width: 100%;

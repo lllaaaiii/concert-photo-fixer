@@ -1,6 +1,6 @@
 /**
- * Concert Stage Lighting Presets & Parameter Schema
- * All adjustments are non-destructive and combined linearly with master preset strength.
+ * Concert Stage Lighting Presets + Portrait Filters (including Flash G7x2)
+ * All adjustments are non-destructive and combine cleanly with full-res export.
  */
 
 export const DEFAULT_SLIDERS = Object.freeze({
@@ -14,6 +14,10 @@ export const DEFAULT_SLIDERS = Object.freeze({
   dehaze: 0,         // -100 to +100 (去霧清透)
   saturation: 0,     // -100 to +100
   vibrance: 0,       // -100 to +100
+  // Portrait texture & flash optics (0 to 100)
+  flashLight: 0,     // Direct camera flash center lift + subtle 3D depth vignette
+  skinSmooth: 0,     // Edge-preserving skin-only blemish softening (keeps eyes/hair sharp)
+  sharpen: 0,        // Crisp detail/makeup unsharp mask sharpening
   // Targeted stage-light cast suppression (0 to 100)
   suppressBlue: 0,
   suppressRed: 0,
@@ -182,7 +186,7 @@ export const PRESETS = [
     dotColor: '#DCE8F5',
     dotBorder: '#B6CBE0',
     description: '偏色救回後用：提亮面光，膚色白皙偏冷',
-    kind: 'finish', // Can be used standalone OR stacked on top of any cast preset
+    kind: 'finish',
     values: {
       temperature: -14,
       tint: 4,
@@ -207,9 +211,173 @@ export const PRESETS = [
   },
 ];
 
+/**
+ * Curated Portrait Filters (stackable on top of stage-light removal OR standalone!)
+ * Values represent 100% strength; each filter has a recommended defaultStrength
+ * (e.g. 閃光 G7×2 defaults to 20%, matching Lin Xiang's viral Meitu recipe!).
+ */
+export const PORTRAIT_FILTERS = [
+  {
+    id: 'flash-g7x2',
+    name: '閃光 G7×2',
+    badge: '林襄同款',
+    accent: 'linear-gradient(135deg, #FFF5E4 0%, #FFE0C2 55%, #C9E7FF 100%)',
+    defaultStrength: 20,
+    description: '立體閃光補光＋保邊微柔膚＋細節銳化，暗光逆光秒變通透生圖（預設 20%）',
+    // Calibrated so 20% = subtle viral daily glow, 40-65% = dramatic night/backlit rescue
+    values: {
+      temperature: -16,
+      tint: 14,
+      exposure: 48,
+      contrast: 22,
+      highlights: -26,
+      shadows: 66,
+      whites: 72,
+      dehaze: 18,
+      saturation: -10,
+      vibrance: 24,
+      suppressYellow: 34,
+      flashLight: 96,
+      skinSmooth: 68,
+      sharpen: 54,
+    },
+  },
+  {
+    id: 'ccd-flash',
+    name: 'CCD 冷白閃光',
+    badge: '夜拍人氣',
+    accent: 'linear-gradient(135deg, #E2F2FF 0%, #B8DCFA 55%, #8CBCE8 100%)',
+    defaultStrength: 35,
+    description: '復古數位機冷白直打閃光，去黃提亮、人物突出、背景帶氛圍壓暗',
+    values: {
+      temperature: -30,
+      tint: 10,
+      exposure: 28,
+      contrast: 28,
+      highlights: -18,
+      shadows: 42,
+      whites: 58,
+      dehaze: 16,
+      saturation: -16,
+      vibrance: 18,
+      suppressYellow: 48,
+      flashLight: 100,
+      skinSmooth: 46,
+      sharpen: 44,
+    },
+  },
+  {
+    id: 'peach-glow',
+    name: '蜜桃水光肌',
+    badge: '韓系粉嫩',
+    accent: 'linear-gradient(135deg, #FFE8EE 0%, #FFD0DC 55%, #FFE4CC 100%)',
+    defaultStrength: 35,
+    description: '白裡透粉的水光奶油肌感，柔和暗部陰影、自然好氣色不假面',
+    values: {
+      temperature: 10,
+      tint: 26,
+      exposure: 24,
+      contrast: -4,
+      highlights: -16,
+      shadows: 46,
+      whites: 48,
+      dehaze: 6,
+      saturation: -4,
+      vibrance: 22,
+      suppressYellow: 26,
+      flashLight: 46,
+      skinSmooth: 74,
+      sharpen: 24,
+    },
+  },
+  {
+    id: 'clear-film',
+    name: '清透日系膠片',
+    badge: '透明感',
+    accent: 'linear-gradient(135deg, #E5F6F4 0%, #D5EEF5 55%, #F2F0E4 100%)',
+    defaultStrength: 40,
+    description: '日雜微青清透膠片色調，高光柔順、膚色乾淨自然、耐看不失真',
+    values: {
+      temperature: -18,
+      tint: -6,
+      exposure: 18,
+      contrast: -8,
+      highlights: -24,
+      shadows: 40,
+      whites: 30,
+      dehaze: -6,
+      saturation: -14,
+      vibrance: 16,
+      suppressYellow: 28,
+      flashLight: 22,
+      skinSmooth: 34,
+      sharpen: 18,
+    },
+  },
+  {
+    id: 'night-rescue',
+    name: '暗光夜拍救星',
+    badge: '黑臉必備',
+    accent: 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 55%, #CBD5E1 100%)',
+    defaultStrength: 45,
+    description: '專救逆光大黑臉與超暗現場，強力拉亮臉部、壓高光不過曝並維持清晰',
+    values: {
+      temperature: -8,
+      tint: 8,
+      exposure: 64,
+      contrast: 16,
+      highlights: -44,
+      shadows: 86,
+      whites: 68,
+      dehaze: 22,
+      saturation: -6,
+      vibrance: 22,
+      suppressYellow: 22,
+      flashLight: 82,
+      skinSmooth: 44,
+      sharpen: 46,
+    },
+  },
+  {
+    id: 'k-idol-hd',
+    name: '韓系生圖質感',
+    badge: '高清立體',
+    accent: 'linear-gradient(135deg, #F1F5F9 0%, #E2E8F0 55%, #DBEAFE 100%)',
+    defaultStrength: 35,
+    description: '站姐直出精修感：乾淨白皙微冷膚色、立體光影、睫毛與妝容高清銳化',
+    values: {
+      temperature: -22,
+      tint: 10,
+      exposure: 20,
+      contrast: 22,
+      highlights: -20,
+      shadows: 36,
+      whites: 56,
+      dehaze: 20,
+      saturation: -12,
+      vibrance: 20,
+      suppressYellow: 40,
+      flashLight: 58,
+      skinSmooth: 52,
+      sharpen: 68,
+    },
+  },
+];
+
 export const PRESET_MAP = Object.fromEntries(PRESETS.map((p) => [p.id, p]));
+export const PORTRAIT_FILTER_MAP = Object.fromEntries(PORTRAIT_FILTERS.map((f) => [f.id, f]));
 
 export const SLIDER_GROUPS = [
+  {
+    id: 'portrait',
+    title: '人像光效與畫質細節',
+    collapsed: false,
+    sliders: [
+      { key: 'flashLight', label: '閃光立體補光', min: 0, max: 100, leftHint: '自然', rightHint: '強閃立體' },
+      { key: 'skinSmooth', label: '自然柔膚美肌（保五官）', min: 0, max: 100, leftHint: '原膚質', rightHint: '柔滑細緻' },
+      { key: 'sharpen', label: '細節與妝容銳化', min: 0, max: 100, leftHint: '原銳度', rightHint: '高清立體' },
+    ],
+  },
   {
     id: 'color',
     title: '白平衡與色彩',
@@ -224,7 +392,7 @@ export const SLIDER_GROUPS = [
   {
     id: 'light',
     title: '明暗與面光',
-    collapsed: false,
+    collapsed: true,
     sliders: [
       { key: 'exposure', label: '曝光', min: -100, max: 100 },
       { key: 'whites', label: '面光提亮', min: -100, max: 100 },
@@ -252,24 +420,27 @@ export const SLIDER_GROUPS = [
 
 export function createInitialPhotoSettings() {
   return {
-    presetId: null,         // Active cast/auto preset ID or null
-    coolWhite: false,       // Stackable 'cool-white' finish toggle
-    presetStrength: 100,    // 0 to 150 (%)
-    autoValues: null,       // Computed values when presetId === 'auto'
-    autoSummary: '',        // Human-readable cast diagnosis from auto-correct
+    presetId: null,             // Active stage-light cast/auto preset ID or null
+    coolWhite: false,           // Stackable 'cool-white' finish toggle
+    presetStrength: 100,        // 0 to 150 (%) for stage-light presets
+    portraitFilterId: null,     // Active portrait filter ID (e.g. 'flash-g7x2') or null
+    portraitStrength: 20,       // 0 to 100 (%) for portrait filter
+    autoValues: null,           // Computed values when presetId === 'auto'
+    autoSummary: '',            // Human-readable cast diagnosis from auto-correct
     sliders: { ...DEFAULT_SLIDERS },
   };
 }
 
 /**
- * Computes final effective parameters in normalized [-1, 1] / [0, 1] shader units
- * from a photo's preset + coolWhite + presetStrength + manual fine-tune sliders.
+ * Computes final effective parameters in normalized shader units
+ * from stage preset + coolWhite + portrait filter + manual sliders.
  */
 export function computeEffectiveParams(settings) {
-  const scale = (settings.presetStrength ?? 100) / 100;
+  const stageScale = (settings.presetStrength ?? 100) / 100;
+  const portraitScale = (settings.portraitStrength ?? 20) / 100;
   const effective = { ...DEFAULT_SLIDERS };
 
-  // 1. Base cast preset (or computed auto preset)
+  // 1. Base stage-light preset (or computed auto preset)
   let baseValues = null;
   if (settings.presetId === 'auto' && settings.autoValues) {
     baseValues = settings.autoValues;
@@ -280,7 +451,7 @@ export function computeEffectiveParams(settings) {
   if (baseValues) {
     for (const key of SLIDER_KEYS) {
       if (baseValues[key]) {
-        effective[key] += baseValues[key] * scale;
+        effective[key] += baseValues[key] * stageScale;
       }
     }
   }
@@ -290,17 +461,27 @@ export function computeEffectiveParams(settings) {
     const cwValues = PRESET_MAP['cool-white'].values;
     for (const key of SLIDER_KEYS) {
       if (cwValues[key]) {
-        effective[key] += cwValues[key] * scale;
+        effective[key] += cwValues[key] * stageScale;
       }
     }
   }
 
-  // 3. Manual fine-tuning sliders (always additive so users can adjust freely)
+  // 3. Stackable Portrait Filter (e.g. 閃光 G7×2)
+  if (settings.portraitFilterId && PORTRAIT_FILTER_MAP[settings.portraitFilterId]) {
+    const pfValues = PORTRAIT_FILTER_MAP[settings.portraitFilterId].values;
+    for (const key of SLIDER_KEYS) {
+      if (pfValues[key]) {
+        effective[key] += pfValues[key] * portraitScale;
+      }
+    }
+  }
+
+  // 4. Manual fine-tuning sliders (always additive)
   for (const key of SLIDER_KEYS) {
     effective[key] += settings.sliders[key] || 0;
   }
 
-  // 4. Clamp safely & convert from [-100..100] to normalized [-1..1] / [0..1.5]
+  // 5. Clamp safely & normalize
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   return {
     temperature: clamp(effective.temperature, -150, 150) / 100,
@@ -313,6 +494,9 @@ export function computeEffectiveParams(settings) {
     dehaze: clamp(effective.dehaze, -100, 120) / 100,
     saturation: clamp(effective.saturation, -100, 120) / 100,
     vibrance: clamp(effective.vibrance, -100, 120) / 100,
+    flashLight: clamp(effective.flashLight, 0, 140) / 100,
+    skinSmooth: clamp(effective.skinSmooth, 0, 120) / 100,
+    sharpen: clamp(effective.sharpen, 0, 120) / 100,
     suppressBlue: clamp(effective.suppressBlue, 0, 140) / 100,
     suppressRed: clamp(effective.suppressRed, 0, 140) / 100,
     suppressPurple: clamp(effective.suppressPurple, 0, 140) / 100,

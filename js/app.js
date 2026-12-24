@@ -1,5 +1,7 @@
 import {
   DEFAULT_SLIDERS,
+  PORTRAIT_FILTERS,
+  PORTRAIT_FILTER_MAP,
   PRESETS,
   PRESET_MAP,
   SLIDER_GROUPS,
@@ -26,6 +28,7 @@ import { buildZipBlob } from './zip.js';
 const state = {
   photos: [],          // Array of PhotoItem
   activeIndex: -1,
+  activeTab: 'stage',  // 'stage' | 'portrait'
   exportFormat: 'jpeg', // 'jpeg' (98% + EXIF) | 'png' (Lossless)
   splitEnabled: true,
   splitPercent: 50,
@@ -79,13 +82,28 @@ const els = {
   btnAddMore: document.getElementById('btn-add-more'),
   btnClearAll: document.getElementById('btn-clear-all'),
 
-  presetGrid: document.getElementById('preset-grid'),
+  tabStage: document.getElementById('tab-stage'),
+  tabPortrait: document.getElementById('tab-portrait'),
+  panelStage: document.getElementById('panel-stage'),
+  panelPortrait: document.getElementById('panel-portrait'),
+  tabDotStage: document.getElementById('tab-dot-stage'),
+  tabDotPortrait: document.getElementById('tab-dot-portrait'),
+  activeSummaryBar: document.getElementById('active-summary-bar'),
   activePresetPill: document.getElementById('active-preset-pill'),
+
+  presetGrid: document.getElementById('preset-grid'),
+  portraitGrid: document.getElementById('portrait-grid'),
+  btnClearPortrait: document.getElementById('btn-clear-portrait'),
   btnReset: document.getElementById('btn-reset'),
 
   sliderStrength: document.getElementById('slider-preset-strength'),
   valStrength: document.getElementById('val-preset-strength'),
   btnResetStrength: document.getElementById('btn-reset-strength'),
+
+  sliderPortraitStrength: document.getElementById('slider-portrait-strength'),
+  valPortraitStrength: document.getElementById('val-portrait-strength'),
+  btnResetPortraitStrength: document.getElementById('btn-reset-portrait-strength'),
+  quickStrengthBtns: document.querySelectorAll('.quick-pill'),
 
   slidersContainer: document.getElementById('sliders-container'),
   exportFormatNote: document.getElementById('export-format-note'),
@@ -106,6 +124,7 @@ const els = {
 const sliderInputs = {};
 const sliderValueEls = {};
 const presetButtons = {};
+const portraitButtons = {};
 
 // ============================================================================
 // Initialization
@@ -114,6 +133,7 @@ const presetButtons = {};
 function init() {
   initRenderer();
   buildPresetGrid();
+  buildPortraitGrid();
   buildSliderGroups();
   bindEvents();
   registerServiceWorker();
@@ -157,6 +177,30 @@ function buildPresetGrid() {
     btn.addEventListener('click', () => handlePresetClick(preset.id));
     els.presetGrid.appendChild(btn);
     presetButtons[preset.id] = btn;
+  }
+}
+
+function buildPortraitGrid() {
+  els.portraitGrid.innerHTML = '';
+  for (const filter of PORTRAIT_FILTERS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `portrait-card${filter.id === 'flash-g7x2' ? ' featured' : ''}`;
+    btn.dataset.portraitId = filter.id;
+    btn.id = `portrait-${filter.id}`;
+
+    btn.innerHTML = `
+      <div class="portrait-head">
+        <span class="portrait-swatch" style="background:${filter.accent};"></span>
+        <span class="preset-name">${filter.name}</span>
+        <span class="portrait-badge">${filter.badge}</span>
+      </div>
+      <div class="preset-desc">${filter.description}</div>
+    `;
+
+    btn.addEventListener('click', () => handlePortraitFilterClick(filter.id));
+    els.portraitGrid.appendChild(btn);
+    portraitButtons[filter.id] = btn;
   }
 }
 
@@ -343,7 +387,22 @@ function bindEvents() {
   els.btnApplyAll.addEventListener('click', applyCurrentSettingsToAll);
   els.btnClearAll.addEventListener('click', clearAllPhotos);
 
-  // Master strength slider
+  // Mode tab switching (Stage Light vs Portrait Filters)
+  const setActiveTab = (tab) => {
+    state.activeTab = tab;
+    const isStage = tab === 'stage';
+    els.tabStage.classList.toggle('active', isStage);
+    els.tabStage.setAttribute('aria-selected', String(isStage));
+    els.panelStage.classList.toggle('hidden', !isStage);
+
+    els.tabPortrait.classList.toggle('active', !isStage);
+    els.tabPortrait.setAttribute('aria-selected', String(!isStage));
+    els.panelPortrait.classList.toggle('hidden', isStage);
+  };
+  els.tabStage.addEventListener('click', () => setActiveTab('stage'));
+  els.tabPortrait.addEventListener('click', () => setActiveTab('portrait'));
+
+  // Master stage preset strength slider
   els.sliderStrength.addEventListener('input', () => {
     const photo = getActivePhoto();
     if (!photo) return;
@@ -360,6 +419,55 @@ function bindEvents() {
     els.sliderStrength.value = '100';
     els.valStrength.textContent = '100%';
     scheduleRender();
+  });
+
+  // Portrait filter strength slider & quick strength presets (20% / 40% / 65%)
+  els.sliderPortraitStrength.addEventListener('input', () => {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    if (!photo.settings.portraitFilterId) {
+      photo.settings.portraitFilterId = 'flash-g7x2';
+    }
+    photo.settings.portraitStrength = Number(els.sliderPortraitStrength.value);
+    syncControlsFromActivePhoto();
+    scheduleRender();
+    updateFilmstripEditedDot(state.activeIndex);
+  });
+
+  els.btnResetPortraitStrength.addEventListener('click', () => {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const def = PORTRAIT_FILTER_MAP[photo.settings.portraitFilterId]?.defaultStrength ?? 20;
+    photo.settings.portraitStrength = def;
+    syncControlsFromActivePhoto();
+    scheduleRender();
+  });
+
+  els.quickStrengthBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const photo = getActivePhoto();
+      if (!photo) {
+        showToast('請先匯入照片（或點「載入測試範例圖試玩」）');
+        return;
+      }
+      const pct = Number(btn.dataset.portraitPct);
+      if (!photo.settings.portraitFilterId) {
+        photo.settings.portraitFilterId = 'flash-g7x2';
+      }
+      photo.settings.portraitStrength = pct;
+      syncControlsFromActivePhoto();
+      scheduleRender();
+      updateFilmstripEditedDot(state.activeIndex);
+    });
+  });
+
+  els.btnClearPortrait.addEventListener('click', () => {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    photo.settings.portraitFilterId = null;
+    syncControlsFromActivePhoto();
+    scheduleRender();
+    updateFilmstripEditedDot(state.activeIndex);
   });
 
   // Reset all for active photo
@@ -701,6 +809,8 @@ function applyCurrentSettingsToAll() {
         presetId: 'auto',
         coolWhite: current.settings.coolWhite,
         presetStrength: current.settings.presetStrength,
+        portraitFilterId: current.settings.portraitFilterId,
+        portraitStrength: current.settings.portraitStrength,
         autoValues: auto.values,
         autoSummary: auto.summary,
         sliders: { ...current.settings.sliders },
@@ -710,6 +820,8 @@ function applyCurrentSettingsToAll() {
         presetId: current.settings.presetId,
         coolWhite: current.settings.coolWhite,
         presetStrength: current.settings.presetStrength,
+        portraitFilterId: current.settings.portraitFilterId,
+        portraitStrength: current.settings.portraitStrength,
         autoValues: null,
         autoSummary: '',
         sliders: { ...current.settings.sliders },
@@ -827,11 +939,33 @@ function handlePresetClick(presetId) {
   updateFilmstripEditedDot(state.activeIndex);
 }
 
+function handlePortraitFilterClick(filterId) {
+  const photo = getActivePhoto();
+  if (!photo) {
+    showToast('請先匯入照片（或點「載入測試範例圖試玩」）');
+    return;
+  }
+
+  const filter = PORTRAIT_FILTER_MAP[filterId];
+  if (!filter) return;
+
+  if (photo.settings.portraitFilterId === filterId) {
+    photo.settings.portraitFilterId = null;
+  } else {
+    photo.settings.portraitFilterId = filterId;
+    photo.settings.portraitStrength = filter.defaultStrength;
+  }
+
+  syncControlsFromActivePhoto();
+  scheduleRender();
+  updateFilmstripEditedDot(state.activeIndex);
+}
+
 function syncControlsFromActivePhoto() {
   const photo = getActivePhoto();
   const s = photo ? photo.settings : createInitialPhotoSettings();
 
-  // Preset card active highlights
+  // Stage preset card active highlights
   for (const preset of PRESETS) {
     const btn = presetButtons[preset.id];
     if (!btn) continue;
@@ -841,7 +975,23 @@ function syncControlsFromActivePhoto() {
     btn.setAttribute('aria-pressed', String(isActive));
   }
 
-  // Active preset summary pill
+  // Portrait filter card active highlights
+  for (const filter of PORTRAIT_FILTERS) {
+    const btn = portraitButtons[filter.id];
+    if (!btn) continue;
+    const isActive = s.portraitFilterId === filter.id;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  }
+
+  // Tab indicator dots so users always see active effects across both tabs
+  const hasStage = Boolean(s.presetId || s.coolWhite);
+  const hasPortrait = Boolean(s.portraitFilterId);
+  els.tabDotStage.classList.toggle('hidden', !hasStage);
+  els.tabDotPortrait.classList.toggle('hidden', !hasPortrait);
+  els.btnClearPortrait.classList.toggle('hidden', !hasPortrait);
+
+  // Combined active preset summary pill
   const activeLabels = [];
   if (s.presetId && PRESET_MAP[s.presetId]) {
     activeLabels.push(PRESET_MAP[s.presetId].name);
@@ -849,11 +999,14 @@ function syncControlsFromActivePhoto() {
   if (s.coolWhite) {
     activeLabels.push('冷白面光');
   }
+  if (s.portraitFilterId && PORTRAIT_FILTER_MAP[s.portraitFilterId]) {
+    activeLabels.push(`${PORTRAIT_FILTER_MAP[s.portraitFilterId].name} ${s.portraitStrength}%`);
+  }
   if (activeLabels.length > 0) {
     els.activePresetPill.textContent = activeLabels.join(' + ');
-    els.activePresetPill.classList.remove('hidden');
+    els.activeSummaryBar.classList.remove('hidden');
   } else {
-    els.activePresetPill.classList.add('hidden');
+    els.activeSummaryBar.classList.add('hidden');
   }
 
   // Auto-correct diagnosis banner
@@ -864,9 +1017,18 @@ function syncControlsFromActivePhoto() {
     els.autoBanner.classList.add('hidden');
   }
 
-  // Master strength slider
+  // Stage master strength slider
   els.sliderStrength.value = String(s.presetStrength);
   els.valStrength.textContent = `${s.presetStrength}%`;
+
+  // Portrait filter strength slider & quick preset pill highlights
+  const pStrength = s.portraitStrength ?? 20;
+  els.sliderPortraitStrength.value = String(pStrength);
+  els.valPortraitStrength.textContent = `${pStrength}%`;
+  els.quickStrengthBtns.forEach((btn) => {
+    const pct = Number(btn.dataset.portraitPct);
+    btn.classList.toggle('active', hasPortrait && pStrength === pct);
+  });
 
   // Individual fine-tune sliders
   for (const key of SLIDER_KEYS) {
@@ -935,16 +1097,17 @@ function renderActivePreview() {
   const photo = getActivePhoto();
   if (!photo) return;
   const params = computeEffectiveParams(photo.settings);
+  const minDim = Math.min(photo.previewCanvas.width, photo.previewCanvas.height);
 
   if (glRenderer && glRenderer.ready) {
-    glRenderer.render(params);
+    glRenderer.render(params, [0, 0, 1, 1], minDim);
   } else if (cpuPreviewCtx) {
     const w = photo.previewCanvas.width;
     const h = photo.previewCanvas.height;
     cpuPreviewCtx.drawImage(photo.previewCanvas, 0, 0);
     if (!isIdentityParams(params)) {
       const imgData = cpuPreviewCtx.getImageData(0, 0, w, h);
-      processImageDataCPU(imgData, params);
+      processImageDataCPU(imgData, params, [0, 0, 1, 1], minDim);
       cpuPreviewCtx.putImageData(imgData, 0, 0);
     }
   }
@@ -957,8 +1120,11 @@ function renderActivePreview() {
 function buildOutputFilename(photo, format) {
   const stem = photo.name.replace(/\.[^.]+$/, '');
   const ext = format === 'png' ? 'png' : 'jpg';
-  const tag = photo.settings.presetId ? `_${photo.settings.presetId}` : '_fixed';
-  return `${stem}${tag}.${ext}`;
+  const tags = [];
+  if (photo.settings.presetId) tags.push(photo.settings.presetId);
+  if (photo.settings.portraitFilterId) tags.push(photo.settings.portraitFilterId);
+  const suffix = tags.length > 0 ? `_${tags.join('_')}` : '_fixed';
+  return `${stem}${suffix}.${ext}`;
 }
 
 function triggerBlobDownload(blob, filename) {

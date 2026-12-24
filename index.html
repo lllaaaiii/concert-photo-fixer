@@ -165,42 +165,99 @@
       <!-- Right / Bottom Control Panel -->
       <aside class="controls-column" aria-label="調色與匯出控制區">
         <div class="panel-card">
-          <!-- Section 1: One-click Presets -->
-          <section class="control-section">
-            <div class="section-heading">
-              <h2>一鍵預設</h2>
-              <span class="active-preset-pill hidden" id="active-preset-pill"></span>
-            </div>
-            <p class="section-helper">
-              先看臉被什麼顏色的燈打偏了，點對應的預設；嫌太重或太輕就拖「預設總程度」，再用下面的滑桿微調。預設只改顏色和明暗。
-            </p>
+          <!-- Mode Switcher: Stage Light Cast Removal vs Portrait Filters -->
+          <div class="panel-mode-tabs" role="tablist" aria-label="修圖模式切換">
+            <button type="button" id="tab-stage" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panel-stage">
+              <span>舞台去偏色</span>
+              <span class="tab-dot hidden" id="tab-dot-stage"></span>
+            </button>
+            <button type="button" id="tab-portrait" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-portrait">
+              <span>人像濾鏡</span>
+              <span class="tab-badge">閃光 G7×2</span>
+              <span class="tab-dot hidden" id="tab-dot-portrait"></span>
+            </button>
+          </div>
 
-            <div class="preset-grid" id="preset-grid" role="group" aria-label="舞台燈光一鍵預設">
-              <!-- Populated dynamically from presets.js -->
-            </div>
+          <!-- Active Combined Summary Pill -->
+          <div class="active-summary-bar hidden" id="active-summary-bar">
+            <span class="summary-label">已套用</span>
+            <span class="active-preset-pill" id="active-preset-pill"></span>
+          </div>
 
+          <!-- Panel A: Stage Lighting One-click Presets -->
+          <div id="panel-stage" role="tabpanel" aria-labelledby="tab-stage">
+            <section class="control-section">
+              <div class="section-heading">
+                <h2>一鍵預設</h2>
+              </div>
+              <p class="section-helper">
+                先看臉被什麼顏色的燈打偏了，點對應的預設；嫌太重或太輕就拖「預設總程度」，再用下面的滑桿微調。可與「人像濾鏡」自由疊加。
+              </p>
+
+              <div class="preset-grid" id="preset-grid" role="group" aria-label="舞台燈光一鍵預設">
+                <!-- Populated dynamically from presets.js -->
+              </div>
+            </section>
+
+            <!-- Master Preset Strength -->
+            <section class="control-section strength-section">
+              <div class="slider-row-head">
+                <label for="slider-preset-strength" class="slider-label-strong">預設總程度</label>
+                <div class="slider-value-group">
+                  <span class="slider-value" id="val-preset-strength">100%</span>
+                  <button type="button" class="reset-single-btn" id="btn-reset-strength" title="回復為 100%">100%</button>
+                </div>
+              </div>
+              <input type="range" id="slider-preset-strength" class="range-input accent" min="0" max="150" step="1" value="100" />
+              <div class="range-ticks">
+                <span>0%（原圖）</span>
+                <span>100%（標準）</span>
+                <span>150%（加強）</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- Panel B: Portrait Filters (Flash G7x2 & Curated Looks) -->
+          <div id="panel-portrait" class="hidden" role="tabpanel" aria-labelledby="tab-portrait">
+            <section class="control-section">
+              <div class="section-heading">
+                <h2>人像濾鏡</h2>
+                <button type="button" id="btn-clear-portrait" class="mini-text-btn hidden">關閉濾鏡</button>
+              </div>
+              <p class="section-helper">
+                收錄林襄推薦的「閃光 G7×2」等 6 款人像光效：自帶閃光立體補光＋保五官微柔膚＋細節銳化，救暗光逆光也不會變模糊。可單獨套用或疊加在舞台去偏色後使用。
+              </p>
+
+              <div class="portrait-grid" id="portrait-grid" role="group" aria-label="人像濾鏡預設">
+                <!-- Populated dynamically from PORTRAIT_FILTERS -->
+              </div>
+            </section>
+
+            <!-- Portrait Filter Strength + Quick Presets (20% / 40% / 65%) -->
+            <section class="control-section strength-section">
+              <div class="slider-row-head">
+                <label for="slider-portrait-strength" class="slider-label-strong">濾鏡強度</label>
+                <div class="slider-value-group">
+                  <span class="slider-value" id="val-portrait-strength">20%</span>
+                  <button type="button" class="reset-single-btn" id="btn-reset-portrait-strength" title="回復為建議強度">預設</button>
+                </div>
+              </div>
+              <input type="range" id="slider-portrait-strength" class="range-input accent" min="0" max="100" step="1" value="20" />
+              <div class="quick-strength-row" role="group" aria-label="快捷濾鏡強度">
+                <button type="button" class="quick-pill" data-portrait-pct="20">20% 林襄推薦</button>
+                <button type="button" class="quick-pill" data-portrait-pct="40">40% 偏暗救圖</button>
+                <button type="button" class="quick-pill" data-portrait-pct="65">65% 極暗夜拍</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Global Reset Bar (always reachable in both tabs) -->
+          <section class="control-section reset-section">
             <button type="button" id="btn-reset" class="reset-bar-btn">
               <span class="preset-dot" style="background: #94A3B8;"></span>
               <span class="reset-title">重置</span>
-              <span class="reset-desc">回到原圖，預設程度回 100%，所有滑桿歸零</span>
+              <span class="reset-desc">回到原圖，清除預設與人像濾鏡，所有滑桿歸零</span>
             </button>
-          </section>
-
-          <!-- Section 2: Master Preset Strength -->
-          <section class="control-section strength-section">
-            <div class="slider-row-head">
-              <label for="slider-preset-strength" class="slider-label-strong">預設總程度</label>
-              <div class="slider-value-group">
-                <span class="slider-value" id="val-preset-strength">100%</span>
-                <button type="button" class="reset-single-btn" id="btn-reset-strength" title="回復為 100%">100%</button>
-              </div>
-            </div>
-            <input type="range" id="slider-preset-strength" class="range-input accent" min="0" max="150" step="1" value="100" />
-            <div class="range-ticks">
-              <span>0%（原圖）</span>
-              <span>100%（標準）</span>
-              <span>150%（加強）</span>
-            </div>
           </section>
 
           <!-- Section 3: Fine-Tune Sliders -->
